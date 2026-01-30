@@ -249,10 +249,12 @@ Modify CSS variables in `style.css` to change the color scheme:
 
 ## 🔒 Privacy & Security | गोपनीयता और सुरक्षा
 
-- **API Key**: Your API key is stored only in your browser's localStorage, never sent to any server except Hugging Face
+- **API Key Storage**: Your API key is stored in your browser's localStorage in plain text. **Do not use this application on shared or public computers.** The key is never sent to any server except Hugging Face's API.
 - **No Tracking**: This application doesn't track or collect any user data
 - **Local Storage**: All data (API key, history) is stored locally on your device
 - **Open Source**: Code is fully transparent and can be audited
+
+**Security Recommendation**: If using on a shared computer, clear your browser's localStorage after use or use the browser's private/incognito mode.
 
 ---
 

@@ -47,6 +47,8 @@
             <p class="info-text">
                 Enter your Hugging Face API token to start generating images. 
                 <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Get your free API key here</a>
+                <br>
+                <small><strong>⚠️ Security Note:</strong> Your API key is stored in your browser's localStorage. Do not use this on shared or public computers.</small>
             </p>
             <div class="input-group">
                 <input 
@@ -114,7 +116,7 @@
         <div class="error-container" id="errorContainer">
             <div class="error-icon">⚠️</div>
             <p class="error-message" id="errorMessage"></p>
-            <button class="btn-secondary" onclick="document.getElementById('errorContainer').style.display='none'">Close</button>
+            <button class="btn-secondary" id="closeErrorBtn">Close</button>
         </div>
 
         <!-- Generated Image Section -->

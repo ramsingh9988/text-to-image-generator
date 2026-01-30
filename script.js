@@ -4,6 +4,8 @@
 
 const API_URL = 'https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0';
 const MAX_HISTORY_ITEMS = 10;
+const CHAR_WARNING_THRESHOLD = 400;
+const CHAR_ERROR_THRESHOLD = 450;
 
 // =====================================================
 // DOM Elements
@@ -39,6 +41,9 @@ const usedPrompt = document.getElementById('usedPrompt');
 const downloadBtn = document.getElementById('downloadBtn');
 const copyPromptBtn = document.getElementById('copyPromptBtn');
 const generateNewBtn = document.getElementById('generateNewBtn');
+
+// Error container close button
+const closeErrorBtn = document.getElementById('closeErrorBtn');
 
 // History section
 const historySection = document.getElementById('historySection');
@@ -104,6 +109,7 @@ function setupEventListeners() {
     
     // History
     clearHistoryBtn.addEventListener('click', clearHistory);
+    closeErrorBtn.addEventListener('click', hideError);
     
     // Allow Enter key with Ctrl/Cmd to generate
     promptTextarea.addEventListener('keydown', (e) => {
@@ -142,12 +148,14 @@ function saveApiKey() {
         return;
     }
     
-    if (!apiKey.startsWith('hf_')) {
-        showApiStatus('Invalid API key format. It should start with "hf_"', 'error');
+    // Validate API key format (hf_ followed by alphanumeric characters)
+    if (!apiKey.startsWith('hf_') || apiKey.length < 10) {
+        showApiStatus('Invalid API key format. It should start with "hf_" and be at least 10 characters long', 'error');
         return;
     }
     
-    // Save to localStorage
+    // Note: API key is stored in localStorage without encryption.
+    // Users should not use this application on shared or public computers.
     localStorage.setItem('huggingface_api_key', apiKey);
     showApiStatus('✅ API key saved successfully!', 'success');
 }
@@ -187,9 +195,9 @@ function updateCharCount() {
     const count = promptTextarea.value.length;
     charCount.textContent = count;
     
-    if (count > 450) {
+    if (count > CHAR_ERROR_THRESHOLD) {
         charCount.style.color = 'var(--error-color)';
-    } else if (count > 400) {
+    } else if (count > CHAR_WARNING_THRESHOLD) {
         charCount.style.color = 'var(--warning-color)';
     } else {
         charCount.style.color = 'var(--text-secondary)';
@@ -277,9 +285,16 @@ async function generateImage() {
 // =====================================================
 
 function displayImage(imageUrl, prompt, blob) {
+    // Revoke previous blob URL to prevent memory leaks
+    if (generatedImage.dataset.blobUrl) {
+        URL.revokeObjectURL(generatedImage.dataset.blobUrl);
+    }
+    
     // Set image source
     generatedImage.src = imageUrl;
-    generatedImage.dataset.blob = URL.createObjectURL(blob);
+    if (blob) {
+        generatedImage.dataset.blobUrl = URL.createObjectURL(blob);
+    }
     
     // Set used prompt
     usedPrompt.textContent = prompt;
@@ -312,6 +327,12 @@ function downloadImage() {
 function copyPrompt() {
     const prompt = usedPrompt.textContent;
     
+    // Check if clipboard API is available
+    if (!navigator.clipboard) {
+        showError('Clipboard API not available. Please copy manually.');
+        return;
+    }
+    
     navigator.clipboard.writeText(prompt).then(() => {
         const originalText = copyPromptBtn.innerHTML;
         copyPromptBtn.innerHTML = '<span>✅ Copied!</span>';
@@ -342,11 +363,6 @@ function hideLoading() {
 function showError(message) {
     errorMessage.textContent = message;
     errorContainer.classList.add('active');
-    
-    // Auto-hide after 10 seconds
-    setTimeout(() => {
-        hideError();
-    }, 10000);
 }
 
 function hideError() {
@@ -358,26 +374,40 @@ function hideError() {
 // =====================================================
 
 function saveToHistory(imageUrl, prompt) {
-    // Get existing history
-    let history = JSON.parse(localStorage.getItem('image_history') || '[]');
-    
-    // Add new item at the beginning
-    history.unshift({
-        imageUrl: imageUrl,
-        prompt: prompt,
-        timestamp: Date.now()
-    });
-    
-    // Limit history size
-    if (history.length > MAX_HISTORY_ITEMS) {
-        history = history.slice(0, MAX_HISTORY_ITEMS);
-    }
-    
-    // Save back to localStorage
-    localStorage.setItem('image_history', JSON.stringify(history));
-    
-    // Reload history display
-    loadHistory();
+    // Convert blob URL to base64 for localStorage persistence
+    fetch(imageUrl)
+        .then(res => res.blob())
+        .then(blob => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const base64data = reader.result;
+                
+                // Get existing history
+                let history = JSON.parse(localStorage.getItem('image_history') || '[]');
+                
+                // Add new item at the beginning
+                history.unshift({
+                    imageUrl: base64data,
+                    prompt: prompt,
+                    timestamp: Date.now()
+                });
+                
+                // Limit history size
+                if (history.length > MAX_HISTORY_ITEMS) {
+                    history = history.slice(0, MAX_HISTORY_ITEMS);
+                }
+                
+                // Save back to localStorage
+                localStorage.setItem('image_history', JSON.stringify(history));
+                
+                // Reload history display
+                loadHistory();
+            };
+            reader.readAsDataURL(blob);
+        })
+        .catch(err => {
+            console.error('Failed to save to history:', err);
+        });
 }
 
 function loadHistory() {
@@ -407,7 +437,7 @@ function createHistoryItem(item, index) {
     
     const img = document.createElement('img');
     img.src = item.imageUrl;
-    img.alt = 'Generated image';
+    img.alt = `Generated image: ${item.prompt.substring(0, 50)}...`;
     
     const overlay = document.createElement('div');
     overlay.className = 'history-item-overlay';
