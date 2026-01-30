@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered Text to Image Generator using Stable Diffusion - Convert your text prompts into beautiful AI-generated images">
+    <meta name="keywords" content="AI, image generation, stable diffusion, text to image, AI art">
+    <meta name="author" content="Text to Image Generator">
+    
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="AI Text to Image Generator">
+    <meta property="og:description" content="Generate stunning AI images from text prompts using Stable Diffusion">
+    <meta property="og:type" content="website">
+    
+    <title>AI Text to Image Generator | Stable Diffusion</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Theme Toggle Button -->
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark/light mode">
+        <span class="sun">☀️</span>
+        <span class="moon">🌙</span>
+    </button>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <h1 class="title">
+                🎨 AI Image Generator
+            </h1>
+            <p class="subtitle">
+                Transform your imagination into stunning AI-generated images
+                <br>
+                <span class="hindi-text">अपनी कल्पना को AI द्वारा बनाई गई शानदार तस्वीरों में बदलें</span>
+            </p>
+        </header>
+
+        <!-- API Key Section -->
+        <section class="card api-key-section">
+            <h2>🔑 Hugging Face API Key</h2>
+            <p class="info-text">
+                Enter your Hugging Face API token to start generating images. 
+                <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Get your free API key here</a>
+                <br>
+                <small><strong>⚠️ Security Note:</strong> Your API key is stored in your browser's localStorage. Do not use this on shared or public computers.</small>
+            </p>
+            <div class="input-group">
+                <input 
+                    type="password" 
+                    id="apiKey" 
+                    placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxx"
+                    class="input-field"
+                >
+                <button id="toggleApiKey" class="btn-secondary" type="button">👁️</button>
+                <button id="saveApiKey" class="btn-primary">Save Key</button>
+            </div>
+            <p class="api-status" id="apiStatus"></p>
+        </section>
+
+        <!-- Image Generation Section -->
+        <section class="card generator-section">
+            <h2>✨ Generate Your Image</h2>
+            
+            <!-- Prompt Input -->
+            <div class="form-group">
+                <label for="prompt" class="label">Enter your prompt (English or Hindi):</label>
+                <textarea 
+                    id="prompt" 
+                    class="textarea-field" 
+                    rows="3"
+                    placeholder="Describe the image you want to generate... (e.g., A beautiful sunset over mountains, digital art)"
+                    maxlength="500"
+                ></textarea>
+                <div class="char-count">
+                    <span id="charCount">0</span>/500 characters
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="button-group">
+                <button id="generateBtn" class="btn-primary btn-large">
+                    <span class="btn-text">Generate Image</span>
+                    <span class="btn-icon">🚀</span>
+                </button>
+                <button id="clearBtn" class="btn-secondary">Clear</button>
+            </div>
+
+            <!-- Sample Prompts -->
+            <div class="sample-prompts">
+                <h3>💡 Try these sample prompts:</h3>
+                <div class="prompt-chips">
+                    <button class="chip" data-prompt="A beautiful sunset over mountains, digital art, 4k">🌄 Sunset Mountains</button>
+                    <button class="chip" data-prompt="एक सुंदर बगीचे में रंगीन तितलियाँ, realistic style">🦋 तितलियाँ</button>
+                    <button class="chip" data-prompt="Cute cat wearing sunglasses, cartoon style, vibrant colors">😺 Cool Cat</button>
+                    <button class="chip" data-prompt="Futuristic city with flying cars, cyberpunk style, neon lights">🏙️ Futuristic City</button>
+                    <button class="chip" data-prompt="भारतीय महल में मोर नृत्य करते हुए, traditional art">🦚 Peacock Dance</button>
+                    <button class="chip" data-prompt="Astronaut floating in colorful nebula, space art, highly detailed">🚀 Space Explorer</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loading State -->
+        <div class="loading-container" id="loadingContainer">
+            <div class="loader"></div>
+            <p class="loading-text">Generating your masterpiece... ✨</p>
+            <p class="loading-subtext">This may take 10-30 seconds</p>
+        </div>
+
+        <!-- Error Message -->
+        <div class="error-container" id="errorContainer">
+            <div class="error-icon">⚠️</div>
+            <p class="error-message" id="errorMessage"></p>
+            <button class="btn-secondary" id="closeErrorBtn">Close</button>
+        </div>
+
+        <!-- Generated Image Section -->
+        <section class="card result-section" id="resultSection">
+            <h2>🖼️ Your Generated Image</h2>
+            
+            <div class="image-container">
+                <img id="generatedImage" src="" alt="Generated Image" class="generated-image">
+            </div>
+
+            <div class="image-actions">
+                <button id="downloadBtn" class="btn-primary">
+                    <span>⬇️ Download Image</span>
+                </button>
+                <button id="copyPromptBtn" class="btn-secondary">
+                    <span>📋 Copy Prompt</span>
+                </button>
+                <button id="generateNewBtn" class="btn-secondary">
+                    <span>🔄 Generate New</span>
+                </button>
+            </div>
+
+            <div class="image-info">
+                <p><strong>Prompt used:</strong></p>
+                <p class="used-prompt" id="usedPrompt"></p>
+            </div>
+        </section>
+
+        <!-- History Section -->
+        <section class="card history-section" id="historySection">
+            <h2>📜 Generation History</h2>
+            <div class="history-grid" id="historyGrid">
+                <!-- History items will be dynamically added here -->
+            </div>
+            <button id="clearHistoryBtn" class="btn-secondary">Clear History</button>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>
+                Powered by 
+                <a href="https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0" target="_blank" rel="noopener">
+                    Stable Diffusion XL
+                </a> 
+                via Hugging Face
+            </p>
+            <p class="footer-note">
+                Created with ❤️ | Free & Open Source
+            </p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
